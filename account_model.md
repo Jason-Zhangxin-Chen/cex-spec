@@ -533,3 +533,32 @@ Leverage with dollar-denominated PnL	USDⓈ-M Futures	USDT / USDC
 Leverage using their BTC as collateral	COIN-M Futures	BTC / ETH
 Deposit, withdraw, P2P, or pay with card	Funding (→ Stocks Account)	Crypto / USD settlement currencies
 Earn yield on idle assets	Earn	The subscribed asset
+
+## A refined model
+```rust
+/// 交易的是什么——产品线。
+pub enum ProductLine {
+    Spot,           // 现货，无杠杆
+    SpotMargin,     // 带借贷的现货
+    UsdMFutures,
+    CoinMFutures,
+    Funding,
+    Earn,
+}
+
+/// 抵押品在产品线内部如何共享（第 1 层）。
+pub enum MarginMode {
+    Cash,                       // 无杠杆——仅对 Spot 有效
+    Cross,                      // 产品线内共享
+    Isolated { pair_id: u32 },  // 逐交易对 / 逐仓位隔离
+}
+
+/// 抵押品跨产品线如何共享（第 2 层）。
+pub enum RiskModel {
+    Standard,           // 每个 ProductLine 是独立的风险作用域
+    PortfolioMargin,    // 所有 ProductLine 池化为一个作用域
+}
+
+/// 钱包键是 (product_line, margin_mode) 组合。
+pub type WalletKey = (ProductLine, MarginMode);
+```
